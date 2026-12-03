@@ -45,9 +45,17 @@ def check_length(text):
     return None
 
 
+def check_no_cr(text):
+    """Return an error message if the entry has CR line endings."""
+    if "\r" in text:
+        return "entry contains CR line endings"
+    return None
+
+
 def validate(text):
     """Run every check and return the first error found, or None."""
-    for check in (check_not_blank, check_single_line, check_length):
+    for check in (check_not_blank, check_single_line, check_length,
+                  check_no_cr):
         problem = check(text)
         if problem is not None:
             return problem
@@ -64,6 +72,18 @@ def main():
     problem = validate(text)
     if problem is not None:
         print("invalid entry: %s" % problem, file=sys.stderr)
+        return 1
+    output = Path("/output/entry.txt")
+    try:
+        output.parent.mkdir(parents=True, exist_ok=True)
+        output.write_text(text, encoding="utf-8")
+    except OSError:
+        output = ENTRY_FILE.parent / "output" / "entry.txt"
+        output.parent.mkdir(parents=True, exist_ok=True)
+        output.write_text(text, encoding="utf-8")
+        print("wrote %s (local fallback)" % output, file=sys.stderr)
+    if output.read_text(encoding="utf-8") != text:
+        print("output does not match entry.txt", file=sys.stderr)
         return 1
     print(text)
     return 0
